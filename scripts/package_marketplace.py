@@ -18,7 +18,6 @@ SKILL_FILES = (
     "skills/commit-rationale/agents/openai.yaml",
     "skills/read-commit-history/SKILL.md",
     "skills/read-commit-history/agents/openai.yaml",
-    "skills/read-commit-history/scripts/read_commit.py",
 )
 SEMVER = re.compile(
     r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"

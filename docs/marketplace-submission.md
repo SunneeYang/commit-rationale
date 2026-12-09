@@ -51,7 +51,6 @@ skills/
   read-commit-history/
     SKILL.md
     agents/openai.yaml
-    scripts/read_commit.py
 ```
 
 待图标准备好后再扩展白名单，并加入 `assets/` 及对应 manifest 路径。

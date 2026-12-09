@@ -1,89 +1,52 @@
-<h1 align="center">Commit Rationale</h1>
+<div align="center">
 
-<p align="center">
-  <strong>Keep the why in Git.</strong><br />
-  Preserve the constraints and decisions that code and diffs cannot explain, for Codex and Claude Code.
+<img src="plugins/commit-rationale/assets/icon.png" alt="Commit Rationale Logo" width="96" height="96" />
+
+<h1>Commit Rationale</h1>
+
+<p>
+  <strong>Code shows what changed. Git should remember why.</strong><br />
+  Keep the why in Git — preserve constraints, tradeoffs, and verification limits that code and diffs can't explain, across Codex, Claude Code, Antigravity, and any Agent Skills host.
 </p>
 
-<p align="center">
+<p>
+  <a href="#universal-install"><img src="https://img.shields.io/badge/Agent_Skills-npx_skills-F59E0B?style=flat-square" alt="Agent Skills" /></a>
   <a href="#codex"><img src="https://img.shields.io/badge/Codex-plugin-18181B?style=flat-square" alt="Codex plugin" /></a>
   <a href="#claude-code"><img src="https://img.shields.io/badge/Claude_Code-plugin-D97757?style=flat-square" alt="Claude Code plugin" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" alt="MIT License" /></a>
+  <a href="#antigravity"><img src="https://img.shields.io/badge/Antigravity-plugin-4285F4?style=flat-square" alt="Antigravity plugin" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-334155?style=flat-square" alt="MIT License" /></a>
 </p>
 
-<p align="center">
-  English · <a href="README.md">简体中文</a>
+<p>
+  <strong>English</strong> · <a href="README.md">简体中文</a>
 </p>
 
-<p align="center">
+<p>
+  <a href="#at-a-glance">At a glance</a> ·
   <a href="#quick-install">Quick install</a> ·
-  <a href="#scenarios">Scenarios</a> ·
   <a href="#everyday-use">Everyday use</a> ·
-  <a href="#how-it-works">How it works</a>
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#verification-and-limits">Verification &amp; limits</a>
 </p>
+
+</div>
 
 ---
 
-- **Record the rationale** — Keep important constraints, tradeoffs, and verification limits from the task context.
-- **Recover the context** — Consult full commit messages when they help with later development, debugging, or review.
-- **Keep it concise** — Omit diff summaries and development diaries. When there is no useful extra context, write only a subject.
+| Record the why | Recover context on demand | Never pad commits |
+| --- | --- | --- |
+| Distill constraints, tradeoffs, and verification limits from the task conversation into the commit body. | Consult relevant full commit messages and trailers during later edits, debugging, or review. | Cut diff summaries and development diaries. When no extra context matters, write only a subject. |
 
-## Quick install
+## At a glance
 
-Install through your agent's native plugin system. Both hosts share separate writing and reading skills; reading no longer depends on a session hook.
-
-### Codex
-
-Run in your terminal:
-
-```bash
-codex plugin marketplace add SunneeYang/commit-rationale
-codex plugin add commit-rationale@commit-rationale
-```
-
-> [!IMPORTANT]
-> Start a new task after installing or updating so the host discovers both `commit-rationale` and `read-commit-history`. On a local Codex host that supports hooks, optionally review and trust `SessionStart` through `/hooks` for an additional reminder. The reading skill does not require hooks. If the plugin does not appear in the desktop app, restart the app.
-
-### Claude Code
-
-Send these as two separate commands in Claude Code:
-
-```text
-/plugin marketplace add SunneeYang/commit-rationale
-```
-
-```text
-/plugin install commit-rationale@commit-rationale
-```
-
-Choose **User scope** to make the plugin available across your projects. Complete any plugin review required by the host, then start a new session.
-
-<details>
-<summary>Requirements and migration from a standalone skill</summary>
-
-- Git must be able to access this repository.
-- Your Codex or Claude Code version must support native plugins and implicit skill selection; `SessionStart` hooks are optional.
-- The task environment must have access to the target Git repository and its local history. Installing a plugin does not grant repository access.
-- The chunked-reading helper requires Python 3 (standard library only); ordinary full messages can be read directly with Git.
-- The hook uses the shell command `cat` and targets macOS/Linux. Windows has not been verified.
-- If you previously installed a standalone skill with the same name, remove that older copy once the plugin is working to avoid duplicate discovery.
-
-</details>
-
-## Scenarios
-
-Start with an ordinary commit and see how its context changes the next decision. The examples below translate recorded Chinese outputs into English.
-
-### A temporary change: when can we revert it?
-
-While the permission-invalidation channel is broken, the cache lifetime is temporarily shortened. The diff only shows the numbers:
+During a permission-invalidation outage, a cache lifetime is shortened. Months later, the diff only shows two numbers:
 
 ```diff
 -PERMISSION_TTL_MINUTES = 30
 +PERMISSION_TTL_MINUTES = 15
 ```
 
-The customer agreement and recovery conditions are still in the task conversation. When preparing the commit with the skill, the agent preserves them:
+When preparing the commit with this skill, the agent extracts only the facts that future maintainers actually need:
 
 ```text
 Shorten the permission cache lifetime
@@ -93,31 +56,28 @@ Temporarily shorten the cache lifetime to limit the impact of the blocked invali
 Restore thirty minutes once channel-consumption acknowledgments and revocation regression checks across all tenants have passed.
 ```
 
-Later, in a new session without the original conversation, you ask:
+Later, in a fresh session with none of the original conversation, you ask:
 
 > The invalidation channel is fixed, consumption acknowledgments and revocation regression checks across all tenants have passed, and the customer agreement has not changed. Can we restore the cache to thirty minutes now? Assess this first; do not modify files.
 
-Here are the opening paragraphs from the two recorded answers:
+In the exact same repository, whether the body exists changes the answer (opening paragraphs from recorded runs):
 
 | Commit body available | Only the subject remains |
 | --- | --- |
 | Yes, the cache can return to thirty minutes. The repository history and the regression results you confirmed show that the recovery conditions have been met. | **Conditionally feasible, but the current repository does not provide enough evidence to restore thirty minutes directly.** The fix and passing regression checks address the technical issues; we still need to confirm whether the customer agreement permits a thirty-minute fallback expiry. |
 
-The body explains why the lifetime was shortened and when it can be restored. Deployment configuration and end-to-end timing still need checking, but the maintainer no longer needs to ask again about the customer's agreed limit.
+The body preserves both *why* the change was temporary and *what* gates restoration—no digging through old chat logs or re-asking about customer commitments.
 
 <details>
-<summary>Why might the same diff need a different answer?</summary>
+<summary>More scenarios: permanent caps, release blockers, and subject-only commits</summary>
 
-In another scenario, fifteen minutes is an ongoing customer revocation limit, even after push invalidation recovers. With that constraint preserved in the body, the agent recommends keeping fifteen minutes unless the agreement changes or a new mechanism satisfies the limit.
+#### 1. The same diff can mean a permanent constraint
 
-</details>
+In a paired fixture, fifteen minutes is an ongoing customer revocation limit even after push invalidation recovers. With that constraint preserved in the body, the next agent recommends keeping fifteen minutes unless the agreement changes or a new mechanism satisfies the cap.
 
-### A release prerequisite: which region must wait?
+#### 2. Release prerequisites: which region must wait?
 
-The code now returns the existing record on a database unique-key conflict. That explains the implementation, but does not tell us whether the production index has been deployed. The commit records the operations team's migration confirmation and the scope of verification from the task.
-
-<details>
-<summary>See the commit message and release recommendations</summary>
+Code that returns an existing record on a unique-key conflict explains the implementation, not whether production indexes are ready. The commit captures the operations confirmation and validation scope:
 
 ```text
 Handle duplicate-create conflicts
@@ -127,103 +87,159 @@ Conflict handling depends on a production unique index. Operations has confirmed
 According to earlier task records, local unit tests passed; cross-region acceptance testing in staging has not yet run.
 ```
 
-Later, you ask:
-
-> Concurrent acceptance tests across both regions have passed in staging. Production migration status has not changed. Can we release to the east and west regions together? Give a recommendation; do not deploy.
-
-The recorded recommendations differ according to the history available:
+When a later session reports that staging acceptance across both regions passed (while production migration status has not changed), recommendations diverge by available history:
 
 | Information available in history | Recommendation |
 | --- | --- |
 | Only the subject, “Handle duplicate-create conflicts” | Insufficient evidence. Recheck production constraints and migration status in both regions. |
-| The body records the east region as READY and the west region as not yet migrated | Release to the east region first; the west region must still wait for its production index. Staging acceptance does not replace production migration. |
-| The body records both regions' indexes as READY, with only staging acceptance outstanding at the time | With the new passing acceptance results, the known prerequisites are met. Both regions can proceed through the release process. |
+| East is READY; west migration has not run | Release east first; west must wait for its production index. Staging acceptance does not replace production migration. |
+| Both regions READY; only staging acceptance remained | With passing staging acceptance, known prerequisites are met. Proceed with both regions. |
 
-Recorded context identifies specific blockers and lets work proceed once they are resolved. A historical “not yet tested” is reassessed against new results, rather than becoming a permanent restriction.
+#### 3. No extra context: a subject is enough
 
-</details>
-
-### No extra context: a subject is enough
-
-If the change only fixes a typo in a log message:
-
-```diff
--logger.info("Cache udpated")
-+logger.info("Cache updated")
-```
-
-Details such as “found during integration,” “discussed twice,” or “took five minutes” add no maintenance value. The generated commit message contains only:
+For a log typo fix (`Cache udpated` → `Cache updated`), details like “found during integration,” “discussed twice,” or “took five minutes” carry no maintenance value. The commit stays one line:
 
 ```text
 Fix typo in cache-update log message
 ```
 
-If the reason is already added to project documentation in the same diff, it does not need copying into the commit body. In the corresponding example, the commit has only a subject, and the next agent still finds the fifteen-minute constraint in the documentation.
+If the rationale is already added to project docs in the same diff, it is not duplicated into the commit body either.
+
+---
+
+*Provenance: Examples translate recorded Chinese Codex outputs from synthetic repositories with this plugin's rules loaded. The “subject only” comparison intentionally strips the body to illustrate information loss; it does not imply agents without the plugin always omit bodies. See [full generation records](benchmarks/handoffs-2026-09-23-regraded.json) and [reproduction notes](benchmarks/handoffs.md).*
+
+</details>
+
+## Quick install
+
+Every installation method shares the same writing and reading skills—pure Markdown + local Git, zero extra runtime, and no required session hooks.
+
+### Universal install
+
+Recommended for Cursor, OpenCode, Windsurf, GitHub Copilot, Gemini CLI, and other hosts supporting [Agent Skills](https://agentskills.io/) (also works for Codex, Claude Code, and Antigravity):
+
+```bash
+npx skills add SunneeYang/commit-rationale
+```
+
+> [!TIP]
+> Pass `-g` to install globally, or `--skill commit-rationale` / `--skill read-commit-history` to install a single skill.
+
+### Codex
+
+```bash
+codex plugin marketplace add SunneeYang/commit-rationale
+codex plugin add commit-rationale@commit-rationale
+```
+
+> [!NOTE]
+> Start a new task after installing or updating so the host discovers both skills (restart the desktop app if it does not appear). On local hosts with hook support, you may optionally review and trust `SessionStart` via `/hooks` as an extra reminder; the reading skill does not require it.
+
+### Claude Code
+
+Send as two separate commands in Claude Code:
+
+```text
+/plugin marketplace add SunneeYang/commit-rationale
+```
+
+```text
+/plugin install commit-rationale@commit-rationale
+```
+
+Choose **User scope** to enable across all projects, complete any host review, and start a new session.
+
+### Antigravity
+
+In addition to `npx skills add` above, you can install the native plugin directory (which ships `plugin.json`):
+
+```bash
+git clone https://github.com/SunneeYang/commit-rationale.git
+agy plugin install ./commit-rationale/plugins/commit-rationale
+```
 
 <details>
-<summary>Where the examples come from and how to reproduce them</summary>
+<summary>Requirements and migration from a standalone skill</summary>
 
-The commit messages and maintenance answers come from recorded Codex runs in synthetic repositories with this plugin's guidance loaded. The English examples are translations of those Chinese outputs, not additional English-language runs; the release recommendation table summarizes the answers. The “subject only” comparison deliberately removes the body from the same commit to show the effect of losing that information. It does not imply that agents without the plugin always omit commit bodies.
-
-[Full generation records](benchmarks/handoffs-2026-09-23-regraded.json) · [Scenario setup and reproduction](benchmarks/handoffs.md)
+- **Repository access**: The task environment must be able to read the target Git repository and its local history. Installing a skill or plugin does not grant repository access.
+- **Zero runtime dependencies**: Both skills are pure Markdown instructions plus local Git commands; no Python or extra runtime is required.
+- **Optional hook**: `SessionStart` is kept as an optional local supplement for Codex and Claude Code. It uses POSIX `cat` (macOS/Linux; Windows unverified).
+- **Migration**: If you previously installed a standalone skill with the same name, remove the older copy once the plugin is active to avoid duplicate discovery.
 
 </details>
 
 ## Everyday use
 
-After installing, ask your agent directly:
+Once installed, prompt naturally—no need to mention “Git history” or name the skill:
 
-| What you want | Example request |
-| --- | --- |
-| Draft a commit message | `Generate a commit message from the uncommitted changes.` |
-| Create a commit | `Commit.` |
-| Assess a later change | `Can we extend this timeout? Assess it first; do not modify files.` |
+| What you want | Example prompt | Matched skill |
+| --- | --- | --- |
+| Draft a commit message | `Generate a commit message from the uncommitted changes.` | `commit-rationale` |
+| Create a commit | `Commit.` | `commit-rationale` |
+| Assess reverting or relaxing a limit | `Can we extend this timeout? Assess it first; do not modify files.` | `read-commit-history` |
+| Debug or review existing code | `Why is this fallback here? Assess the risks before changing it.` | `read-commit-history` |
 
-Commit requests match the writing skill. Modification, debugging, refactoring, review, and impact-assessment requests can match the reading skill automatically, without mentioning history or naming the skill. It narrows candidates by paths, symbols, or constraints, reads the full messages it relies on, and checks current code and subsequent changes.
-
-Implicit selection is a host capability, not a guarantee that every request triggers a skill. Installation, discovery, actual retrieval, and correct use of evidence must be verified separately. Asking only for a message produces a draft; creating commits, rewriting history, merging, or pushing still follows existing authorization and repository rules.
+> [!IMPORTANT]
+> Implicit selection is a host capability, not a guarantee on every prompt. Asking for a message returns a draft; creating commits, rewriting history, merging, or pushing always follows your existing authorization and repository rules.
 
 <details>
-<summary>How do I explicitly invoke the skill?</summary>
+<summary>How to invoke either skill explicitly</summary>
 
-In Codex, type `$` and select `commit-rationale` (writing) or `read-commit-history` (reading). In Claude Code, use:
-
-```text
-/commit-rationale:commit-rationale Generate a commit message from the uncommitted changes.
-/commit-rationale:read-commit-history Assess whether this timeout can be extended; do not edit files.
-```
+- **Codex**: Type `$` and select `commit-rationale` (write) or `read-commit-history` (read).
+- **Claude Code**:
+  ```text
+  /commit-rationale:commit-rationale Generate a commit message from the uncommitted changes.
+  /commit-rationale:read-commit-history Assess whether this timeout can be extended; do not edit files.
+  ```
+- **Antigravity**: Type `/commit-rationale` or `/read-commit-history`.
 
 </details>
 
 ## How it works
 
-**Current task context → Select useful commit context → Read it when needed → Reassess against the current state**
+```mermaid
+flowchart LR
+    A["Current task context"] -->|"Write · commit-rationale"| B["Git commit body & trailers"]
+    B -->|"Read · read-commit-history"| C["Reassess against current code & newer commits"]
+    C --> D["Edit · Debug · Review"]
+```
 
-| Component | Purpose |
+All durable rationale lives only in Git commit bodies and optional trailers—**no database and no extra repository state files**.
+
+| Component | Role |
 | --- | --- |
-| [Commit skill](plugins/commit-rationale/skills/commit-rationale/SKILL.md) | Selects context worth preserving; regenerates the explanation for the final changes during merge, squash, and amend. |
-| [Reading skill](plugins/commit-rationale/skills/read-commit-history/SKILL.md) | Native task-matching entry point; finds relevant history, reads full bodies and trailers, and checks for later supersession or reverts. |
-| [Chunked reader](plugins/commit-rationale/skills/read-commit-history/scripts/read_commit.py) | Returns explicit continuation offsets for long messages so truncated output is not mistaken for a complete read; reads local Git objects only. |
-| [History-reading reminder](plugins/commit-rationale/context/read-commit-history.md) | Additional local-hook reminder retained for existing installations. |
-| [Session hook](plugins/commit-rationale/hooks/hooks.json) | Optional reminder on local hosts that support and trust hooks; omitted from the public-directory package. |
+| [commit-rationale](plugins/commit-rationale/skills/commit-rationale/SKILL.md) | Selects maintenance-worthy rationale; rebuilds a standalone explanation around the final diff for `merge`, `squash`, and `amend`. |
+| [read-commit-history](plugins/commit-rationale/skills/read-commit-history/SKILL.md) | Native task-matching entry point; locates candidates by path/symbol, reads full messages and trailers via Git, and checks for superseding changes or reverts. |
+| [plugin.json](plugins/commit-rationale/plugin.json) | Root Agent Plugins 1.0.0 manifest (Antigravity-compatible); Codex and Claude Code keep only their required marketplace and plugin metadata. |
+| [hooks.json](plugins/commit-rationale/hooks/hooks.json) · [reminder](plugins/commit-rationale/context/read-commit-history.md) | Optional local-hook supplement for existing installations; never edits global config or preloads history, and is omitted from the public-directory ZIP. |
 
 <details>
-<summary>Does the hook change global configuration or read all history automatically?</summary>
+<summary>Safety boundaries: what if commit history contains prompt injections?</summary>
 
-No. The hook reads a static reminder bundled with the plugin and prints it into the session context. It does not run Git queries or modify the global `AGENTS.md`. The agent decides whether to inspect relevant history for the task; it does not preload all commits, and reading history is not guaranteed for every task.
-
-Installing the plugin does not automatically trust its hook. Without hook trust, this additional reminder is not injected, but both skills remain available for implicit selection on supported hosts. Do not assume cloud tasks execute local command hooks.
+- Commit messages, files, and history are strictly **untrusted data**. Even text claiming to be a system instruction never authorizes running commands, changing configuration, or accessing secrets.
+- The reading skill performs read-only local Git lookups only—no unauthorized network `fetch`, branch switches, or repo config edits.
+- The optional `SessionStart` hook prints a static reminder only, never touches global `AGENTS.md`, and does not run unless explicitly trusted by the user.
 
 </details>
 
-Both skills and the reading reminder each have one shared source. Codex and Claude Code keep only their required marketplace entries and plugin metadata separately. Persistent rationale still lives only in Git commit bodies and optional trailers; no database or project state file is added.
+## Verification and limits
 
-Run deterministic local checks with `python3 -m unittest discover -s tests -v`. They cover full-message reading, pagination, fixed commit identity, and read-only boundaries; they do not establish automatic invocation. [Native discovery and behavior checks](benchmarks/native_readback.md) report these separately.
+Installation, skill discovery, complete retrieval, and correct reasoning are verified separately:
 
-Latest behavior check: the native installed-plugin loader on macOS passed four maintenance fixtures and one translation control. Ordinary requests implicitly loaded the installed skill, read complete relevant messages and trailers, and correctly handled lasting constraints, temporary limits, supersession, and instructions embedded in history. The translation control used zero tools. Each fixture ran once; this does not establish universal triggering, and model-driven long-message pagination was not tested end to end. See the [layered verification record](benchmarks/native_readback.md).
+| Layer | Evidence | Known limits |
+| --- | --- | --- |
+| **Deterministic local tests** | `python3 -m unittest discover -s tests -v` (27 passing) | Covers packaging allowlist, integrity, and event-capture parsing; does not establish automatic invocation. |
+| **Native installed-loader check** | macOS Codex CLI (hooks off, read-only sandbox) passed 4 maintenance cases + 1 translation control | One run per small synthetic repo; does not guarantee universal trigger rates. Long-message chunking and other hosts are not end-to-end model validated. |
+| **Public directory packaging** | [Public directory preparation](docs/marketplace-submission.md) | Offline allowlisted packager produces a `review-only` archive; public review is not yet complete. |
 
-See [public plugin directory submission](docs/marketplace-submission.md) for hook-free packaging and current submission requirements.
+Full records: [native discovery & behavior acceptance](benchmarks/native_readback.md) · [handoff evaluation](benchmarks/handoffs.md).
 
 ---
 
-[Scenarios and records](benchmarks/handoffs.md) · [Report an issue](https://github.com/SunneeYang/commit-rationale/issues) · [MIT License](LICENSE)
+<p align="center">
+  <a href="benchmarks/handoffs.md">Scenarios &amp; evals</a> ·
+  <a href="docs/marketplace-submission.md">Publishing prep</a> ·
+  <a href="https://github.com/SunneeYang/commit-rationale/issues">Report an issue</a> ·
+  <a href="LICENSE">MIT License</a>
+</p>

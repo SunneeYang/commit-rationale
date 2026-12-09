@@ -68,9 +68,9 @@ class MarketplacePackageTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_symlinked_parent_directory_rejected(self):
-        path = self.repo / packager.PLUGIN / "skills/read-commit-history/scripts"
+        path = self.repo / packager.PLUGIN / "skills/read-commit-history/agents"
         shutil.rmtree(path)
-        path.symlink_to(ROOT / packager.PLUGIN / "skills/read-commit-history/scripts", target_is_directory=True)
+        path.symlink_to(ROOT / packager.PLUGIN / "skills/read-commit-history/agents", target_is_directory=True)
         with self.assertRaisesRegex(ValueError, "Symlinked"):
             packager.build_package(self.repo, self.output)
 
@@ -108,17 +108,6 @@ class MarketplacePackageTests(unittest.TestCase):
     def test_non_zip_output_is_rejected(self):
         with self.assertRaisesRegex(ValueError, ".zip extension"):
             packager.build_package(self.repo, self.root / "wrong.json")
-
-    def test_review_helper_runs_from_extracted_package(self):
-        packager.build_package(self.repo, self.output)
-        extraction = self.root / "extracted"
-        with zipfile.ZipFile(self.output) as archive:
-            archive.extractall(extraction)
-        import subprocess
-        helper = extraction / packager.SKILL_FILES[-1]
-        result = subprocess.run(["python3", str(helper), "--help"], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("--repo", result.stdout)
 
 
 if __name__ == "__main__":
